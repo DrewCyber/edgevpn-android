@@ -1,0 +1,13 @@
+otp:
+  dht:
+    interval: 360
+    key: 3nBcV1EEZxdhP4vFfZwSui6FCBQkpO5Cy76V5FQpPYn
+    length: 43
+  crypto:
+    interval: 360
+    key: 4huYbyvnd2ZFYF9YR2KFLaziAiUN5tA7CtST5YIxb3p
+    length: 43
+room: bsjcbKsesTWx26xgsEAfhTs01zK2Y9sbc4kW9nAWaMz
+rendezvous: ad4mxAVdsPSSRxTwkmAW3nt5eqKj6q8sf4mqz7nNsTs
+mdns: eK8PpMmsTiz9PMFYwSWqKY4DTVqZXsLcizaWzOvkUea
+max_message_size: 20971520

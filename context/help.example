@@ -1,0 +1,112 @@
+NAME:
+   edgevpn - edgevpn --config /etc/edgevpn/config.yaml
+
+USAGE:
+   edgevpn [global options] command [command options]
+
+VERSION:
+   0.31.1
+
+DESCRIPTION:
+   edgevpn uses libp2p to build an immutable trusted blockchain addressable p2p network
+
+AUTHOR:
+   Ettore Di Giacinto
+
+COMMANDS:
+   start                Start the network without activating any interface
+   api                  Starts an http server to display network informations
+   service-add, sa      Expose a service to the network without creating a VPN
+   service-connect, sc  Connects to a service in the network without creating a VPN
+   file-receive, fr     Receive a file which is served from the network
+   proxy                Starts a local http proxy server to egress nodes
+   file-send, fs        Serve a file to the network
+   dns                  Starts a local dns server
+   peergater            peergater ecdsa-genkey
+   help, h              Shows a list of commands or help for one command
+
+GLOBAL OPTIONS:
+   --key-otp-interval value                                                 Tweaks default otp interval (in seconds) when generating new tokens (default: 360)
+   -g                                                                       Generates a new configuration and prints it on screen (default: false)
+   -b                                                                       Encodes the new config in base64, so it can be used as a token (default: false)
+   --debug                                                                  Starts API with pprof attached (default: false)
+   --api                                                                    Starts also the API daemon locally for inspecting the network status (default: false) [$API]
+   --api-listen value                                                       API listening port (default: "127.0.0.1:8080") [$APILISTEN]
+   --dhcp                                                                   Enables p2p ip negotiation (experimental) (default: false) [$DHCP]
+   --transient-conn                                                         Allow transient connections (default: false) [$TRANSIENTCONN]
+   --lease-dir value                                                        DHCP leases directory (default: "/Users/atregu/.edgevpn/leases") [$DHCPLEASEDIR]
+   --address value                                                          VPN virtual address (default: "10.1.0.1/24") [$ADDRESS]
+   --dns value                                                              DNS listening address. Empty to disable dns server [$DNSADDRESS]
+   --dns-forwarder                                                          Enables dns forwarding (default: true) [$DNSFORWARD]
+   --egress                                                                 Enables nodes for egress (default: false) [$EGRESS]
+   --egress-announce-time value                                             Egress announce time (s) (default: 200) [$EGRESSANNOUNCE]
+   --dns-cache-size value                                                   DNS LRU cache size (default: 200) [$DNSCACHESIZE]
+   --dns-forward-server value [ --dns-forward-server value ]                List of DNS forward server, e.g. 8.8.8.8:53, 192.168.1.1:53 ... (default: "8.8.8.8:53", "1.1.1.1:53") [$DNSFORWARDSERVER]
+   --router value                                                           Sends all packets to this node [$ROUTER]
+   --interface value                                                        Interface name (default: "edgevpn0") [$IFACE]
+   --config value                                                           Specify a path to a edgevpn config file [$EDGEVPNCONFIG]
+   --listen-maddrs value [ --listen-maddrs value ]                          Override default 0.0.0.0 listen multiaddresses [$EDGEVPNLISTENMADDRS]
+   --dht-announce-maddrs value [ --dht-announce-maddrs value ]              Override listen-maddrs on DHT announce [$EDGEVPNDHTANNOUNCEMADDRS]
+   --timeout value                                                          Specify a default timeout for connection stream (default: "15s") [$EDGEVPNTIMEOUT]
+   --mtu value                                                              Specify a mtu (default: 1200) [$EDGEVPNMTU]
+   --bootstrap-iface                                                        Setup interface on startup (need privileges) (default: true) [$EDGEVPNBOOTSTRAPIFACE]
+   --packet-mtu value                                                       Specify a mtu (default: 1420) [$EDGEVPNPACKETMTU]
+   --channel-buffer-size value                                              Specify a channel buffer size (default: 0) [$EDGEVPNCHANNELBUFFERSIZE]
+   --discovery-interval value                                               DHT discovery interval time (default: 720) [$EDGEVPNDHTINTERVAL]
+   --ledger-announce-interval value                                         Ledger announce interval time (default: 10) [$EDGEVPNLEDGERINTERVAL]
+   --autorelay-discovery-interval value                                     Autorelay discovery interval (default: "5m") [$EDGEVPNAUTORELAYDISCOVERYINTERVAL]
+   --autorelay-static-only                                                  Use only defined static relays (default: false) [$EDGEVPNAUTORELAYSTATICONLY]
+   --ledger-synchronization-interval value                                  Ledger synchronization interval time (default: 10) [$EDGEVPNLEDGERSYNCINTERVAL]
+   --nat-ratelimit-global value                                             Rate limit global requests (default: 10) [$EDGEVPNNATRATELIMITGLOBAL]
+   --nat-ratelimit-peer value                                               Rate limit perr requests (default: 10) [$EDGEVPNNATRATELIMITPEER]
+   --nat-ratelimit-interval value                                           Rate limit interval (default: 60) [$EDGEVPNNATRATELIMITINTERVAL]
+   --nat-ratelimit                                                          Changes the default rate limiting configured in helping other peers determine their reachability status (default: true) [$EDGEVPNNATRATELIMIT]
+   --max-connections value                                                  Max connections (default: 0) [$EDGEVPNMAXCONNS]
+   --ledger-state value                                                     Specify a ledger state directory [$EDGEVPNLEDGERSTATE]
+   --mdns                                                                   Enable mDNS for peer discovery (default: true) [$EDGEVPNMDNS]
+   --autorelay                                                              Automatically act as a relay if the node can accept inbound connections (default: true) [$EDGEVPNAUTORELAY]
+   --concurrency value                                                      Number of concurrent requests to serve (default: 8)
+   --holepunch                                                              Automatically try holepunching when possible (default: true) [$EDGEVPNHOLEPUNCH]
+   --natservice                                                             Tries to determine reachability status of nodes (default: true) [$EDGEVPNNATSERVICE]
+   --natmap                                                                 Tries to open a port in the firewall via upnp (default: true) [$EDGEVPNNATMAP]
+   --dht                                                                    Enable DHT for peer discovery (default: true) [$EDGEVPNDHT]
+   --low-profile                                                            Enable low profile. Lowers connections usage (default: true) [$EDGEVPNLOWPROFILE]
+   --aliveness-healthcheck-interval value                                   Healthcheck interval (default: 120) [$HEALTHCHECKINTERVAL]
+   --aliveness-healthcheck-scrub-interval value                             Healthcheck scrub interval (default: 600) [$HEALTHCHECKSCRUBINTERVAL]
+   --aliveness-healthcheck-max-interval value                               Healthcheck max interval. Threshold after a node is determined offline (default: 900) [$HEALTHCHECKMAXINTERVAL]
+   --log-level value                                                        Specify loglevel (default: "info") [$EDGEVPNLOGLEVEL]
+   --libp2p-log-level value                                                 Specify libp2p loglevel (default: "fatal") [$EDGEVPNLIBP2PLOGLEVEL]
+   --discovery-bootstrap-peers value [ --discovery-bootstrap-peers value ]  List of discovery peers to use [$EDGEVPNBOOTSTRAPPEERS]
+   --connection-high-water value                                            max number of connection allowed (default: 0) [$EDGEVPN_CONNECTION_HIGH_WATER]
+   --connection-low-water value                                             low number of connection allowed (default: 0) [$EDGEVPN_CONNECTION_LOW_WATER]
+   --autorelay-static-peer value [ --autorelay-static-peer value ]          List of autorelay static peers to use [$EDGEVPNAUTORELAYPEERS]
+   --blacklist value [ --blacklist value ]                                  List of peers/cidr to gate [$EDGEVPNBLACKLIST]
+   --token value                                                            Specify an edgevpn token in place of a config file [$EDGEVPNTOKEN]
+   --limit-enable                                                           Enable resource management (default: false) [$LIMITENABLE]
+   --limit-file value                                                       Specify a resource limit config (json) [$LIMITFILE]
+   --limit-scope value                                                      Specify a limit scope (default: "system") [$LIMITSCOPE]
+   --limit-config-streams value                                             Streams resource limit configuration (default: 200) [$LIMITCONFIGSTREAMS]
+   --limit-config-streams-inbound value                                     Inbound streams resource limit configuration (default: 30) [$LIMITCONFIGSTREAMSINBOUND]
+   --limit-config-streams-outbound value                                    Outbound streams resource limit configuration (default: 30) [$LIMITCONFIGSTREAMSOUTBOUND]
+   --limit-config-conn value                                                Connections resource limit configuration (default: 200) [$LIMITCONFIGCONNS]
+   --limit-config-conn-inbound value                                        Inbound connections resource limit configuration (default: 30) [$LIMITCONFIGCONNSINBOUND]
+   --limit-config-conn-outbound value                                       Outbound connections resource limit configuration (default: 30) [$LIMITCONFIGCONNSOUTBOUND]
+   --limit-config-fd value                                                  Max fd resource limit configuration (default: 30) [$LIMITCONFIGFD]
+   --peerguard                                                              Enable peerguard. (Experimental) (default: false) [$PEERGUARD]
+   --privkey-cache                                                          Enable privkey caching. (Experimental) (default: false) [$EDGEVPNPRIVKEYCACHE]
+   --privkey-cache-dir value                                                Specify a directory used to store the generated privkey (default: "/Users/atregu/.edgevpn") [$EDGEVPNPRIVKEYCACHEDIR]
+   --static-peertable ip:peerid [ --static-peertable ip:peerid ]            List of static peers to use (in ip:peerid format) [$EDGEVPNSTATICPEERTABLE]
+   --whitelist value [ --whitelist value ]                                  List of peers in the whitelist [$EDGEVPNWHITELIST]
+   --peergate                                                               Enable peergating. (Experimental) (default: false) [$PEERGATE]
+   --peergate-autoclean                                                     Enable peergating autoclean. (Experimental) (default: false) [$PEERGATE_AUTOCLEAN]
+   --peergate-relaxed                                                       Enable peergating relaxation. (Experimental) (default: false) [$PEERGATE_RELAXED]
+   --peergate-auth value                                                    Peergate auth [$PEERGATE_AUTH]
+   --peergate-interval value                                                Peergater interval time (default: 120) [$EDGEVPNPEERGATEINTERVAL]
+   --help, -h                                                               show help
+   --version, -v                                                            print the version
+
+COPYRIGHT:
+     edgevpn  Copyright (C) 2021-2022 Ettore Di Giacinto
+   This program comes with ABSOLUTELY NO WARRANTY.
+   This is free software, and you are welcome to redistribute it
+   under certain conditions.

@@ -1,0 +1,69 @@
+<resources>
+    <string name="app_name">EdgeVPN</string>
+    
+    <!-- Bottom Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_services">Services</string>
+    <string name="nav_config">Configuration</string>
+    <string name="nav_settings">Settings</string>
+    
+    <!-- Dashboard Screen -->
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_connected">Connected</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="peers_connected">Peers Connected</string>
+    <string name="uptime">Uptime</string>
+    <string name="bandwidth">Bandwidth</string>
+    <string name="open_api_dashboard">Open API Dashboard</string>
+    
+    <!-- Services Screen -->
+    <string name="expose_services">Expose</string>
+    <string name="connect_services">Connect</string>
+    <string name="discover_services">Discover</string>
+    <string name="add_service">Add Service</string>
+    <string name="service_name">Service Name</string>
+    <string name="service_address">Service Address (IP:Port)</string>
+    <string name="local_address">Local Address (IP:Port)</string>
+    <string name="expose">Expose</string>
+    <string name="connect_to_service">Connect to Service</string>
+    <string name="no_services">No services available</string>
+    
+    <!-- Configuration Screen -->
+    <string name="simple_config">Simple Configuration</string>
+    <string name="profile_name">Profile Name</string>
+    <string name="network_token">Network Token/Config</string>
+    <string name="paste_token">Paste Token</string>
+    <string name="import_file">Import File</string>
+    <string name="generate_token">Generate New Token</string>
+    <string name="connection_modes">Connection Modes</string>
+    <string name="enable_vpn">Enable VPN</string>
+    <string name="vpn_address">VPN Address</string>
+    <string name="enable_port_forwarding">Enable Port Forwarding</string>
+    <string name="advanced_settings">Advanced Settings</string>
+    <string name="save_profile">Save Profile</string>
+    
+    <!-- Advanced Configuration -->
+    <string name="advanced_configuration">Advanced Configuration</string>
+    <string name="connection_settings">Connection Settings</string>
+    <string name="discovery_settings">Discovery Settings</string>
+    <string name="network_behavior">Network Behavior</string>
+    <string name="security_settings">Security Settings</string>
+    <string name="ledger_settings">Ledger Settings</string>
+    <string name="manual_parameters">Manual Parameters</string>
+    
+    <!-- Settings Screen -->
+    <string name="profiles">Profiles</string>
+    <string name="new_profile">New Profile</string>
+    <string name="about">About</string>
+    <string name="version">Version</string>
+    <string name="app_version">0.1.0-mockup</string>
+    
+    <!-- Common -->
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="close">Close</string>
+</resources>
