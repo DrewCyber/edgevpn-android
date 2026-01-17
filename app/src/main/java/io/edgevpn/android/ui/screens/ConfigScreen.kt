@@ -1,5 +1,6 @@
 package io.edgevpn.android.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,37 +12,123 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.edgevpn.android.R
+import io.edgevpn.android.data.ConfigProfile
+import io.edgevpn.android.ui.viewmodel.DashboardViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConfigurationScreen(onNavigateToAdvanced: () -> Unit = {}) {
-    var profileName by remember { mutableStateOf("My Network") }
-    var token by remember { mutableStateOf("") }
+fun ConfigurationScreen() {
+    val viewModel: DashboardViewModel = viewModel()
+    val profiles by viewModel.configProfiles.collectAsState()
+    var selectedProfileId by remember { mutableStateOf<Long?>(null) }
+    var expanded by remember { mutableStateOf(false) }
+    
+    // Select first profile by default
+    LaunchedEffect(profiles) {
+        if (selectedProfileId == null && profiles.isNotEmpty()) {
+            selectedProfileId = profiles.first().id
+        }
+    }
+    
+    val selectedProfile = profiles.find { it.id == selectedProfileId }
+    
+    // Editable state for selected profile
+    var editedProfile by remember(selectedProfile) {
+        mutableStateOf(selectedProfile ?: ConfigProfile(
+            id = 0L,
+            name = "",
+            tokenHash = ""
+        ))
+    }
+    
+    LaunchedEffect(selectedProfile) {
+        selectedProfile?.let { editedProfile = it }
+    }
+    
     var vpnEnabled by remember { mutableStateOf(false) }
     var vpnAddress by remember { mutableStateOf("10.1.0.1/24") }
-    var interfaceName by remember { mutableStateOf("edgevpn0") }
     var portForwardingEnabled by remember { mutableStateOf(true) }
     val scrollState = rememberScrollState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.simple_config),
-            style = MaterialTheme.typography.headlineSmall
-        )
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(16.dp)
+                .padding(bottom = 80.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
 
-        // Profile Name
-        OutlinedTextField(
-            value = "Default Profile",
-            onValueChange = { },
-            label = { Text(stringResource(R.string.profile_name)) },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // Profile selector with delete button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ExposedDropdownMenuBox(
+                expanded = expanded,
+                onExpandedChange = { expanded = it },
+                modifier = Modifier.weight(1f)
+            ) {
+                OutlinedTextField(
+                    value = selectedProfile?.name ?: "Select Profile",
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth(),
+                    label = { Text("Network profile") }
+                )
+                ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    profiles.forEach { profile ->
+                        DropdownMenuItem(
+                            text = { Text(profile.name) },
+                            onClick = {
+                                selectedProfileId = profile.id
+                                expanded = false
+                            }
+                        )
+                    }
+                    Divider()
+                    DropdownMenuItem(
+                        text = {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Filled.Add, contentDescription = null)
+                                Text("New Profile")
+                            }
+                        },
+                        onClick = {
+                            val newProfile = viewModel.createNewConfigProfile()
+                            selectedProfileId = newProfile.id
+                            expanded = false
+                        }
+                    )
+                }
+            }
+            
+            // Delete button
+            IconButton(
+                onClick = {
+                    selectedProfile?.let {
+                        viewModel.deleteConfigProfile(it.id)
+                        selectedProfileId = profiles.firstOrNull { p -> p.id != it.id }?.id
+                    }
+                },
+                enabled = selectedProfile != null
+            ) {
+                Icon(Icons.Filled.Delete, contentDescription = "Delete Profile")
+            }
+        }
 
         // Network Token
         Card(
@@ -144,23 +231,29 @@ fun ConfigurationScreen(onNavigateToAdvanced: () -> Unit = {}) {
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Buttons
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        }
+        
+        // Floating button with gradient
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(
+                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                        colors = listOf(
+                            androidx.compose.ui.graphics.Color.Transparent,
+                            MaterialTheme.colorScheme.surface
+                        )
+                    )
+                )
+                .padding(top = 16.dp)
         ) {
-            OutlinedButton(
-                onClick = onNavigateToAdvanced,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.advanced_settings))
-            }
             Button(
                 onClick = { /* Save profile */ },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp)
             ) {
                 Text(stringResource(R.string.save_profile))
             }

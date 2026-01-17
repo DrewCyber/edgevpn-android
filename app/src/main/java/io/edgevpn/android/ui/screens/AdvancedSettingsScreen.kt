@@ -1,6 +1,7 @@
 package io.edgevpn.android.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,31 +15,50 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.edgevpn.android.R
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdvancedSettingsScreen(onNavigateBack: () -> Unit = {}) {
+fun AdvancedSettingsScreen() {
     val scrollState = rememberScrollState()
     
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.advanced_settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
-            )
-        }
-    ) { paddingValues ->
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
                 .verticalScroll(scrollState)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(16.dp)
+                .padding(bottom = 80.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Text(
+                text = stringResource(R.string.advanced_settings),
+                style = MaterialTheme.typography.headlineSmall
+            )
+            
+            // Manual Parameters - moved to top and expanded by default
+            ExpandableSection(title = "Manual Parameters", initiallyExpanded = true) {
+                OutlinedTextField(
+                    value = "",
+                    onValueChange = {},
+                    label = { Text("Custom CLI parameters") },
+                    placeholder = { Text("e.g., --max-connections=500 --timeout=30") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3
+                )
+                
+                Text(
+                    text = "Advanced: Enter CLI parameters directly. These will override other settings.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                
+                Button(
+                    onClick = { /* Validate parameters */ },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.Check, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Parse & Validate")
+                }
+            }
             // Connection Settings
             ExpandableSection(title = "Connection Settings") {
                 OutlinedTextField(
@@ -284,53 +304,42 @@ fun AdvancedSettingsScreen(onNavigateBack: () -> Unit = {}) {
                     }
                 }
             }
-            
-            // Manual Parameters
-            ExpandableSection(title = "Manual Parameters", initiallyExpanded = false) {
-                OutlinedTextField(
-                    value = "",
-                    onValueChange = {},
-                    label = { Text("Custom CLI parameters") },
-                    placeholder = { Text("e.g., --max-connections=500 --timeout=30") },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3
+        }
+        
+        // Floating buttons with gradient
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(
+                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                        colors = listOf(
+                            androidx.compose.ui.graphics.Color.Transparent,
+                            MaterialTheme.colorScheme.surface
+                        )
+                    )
                 )
-                
-                Text(
-                    text = "Advanced: Enter CLI parameters directly. These will override other settings.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                
-                Button(
-                    onClick = { /* Validate parameters */ },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Filled.Check, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Parse & Validate")
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Action buttons
+                .padding(top = 16.dp)
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
                     onClick = { /* Reset to defaults */ },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Reset to Defaults")
+                    Text("Reset")
                 }
                 
                 Button(
                     onClick = { /* Save and apply */ },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Save & Apply")
+                    Text("Save")
                 }
             }
         }

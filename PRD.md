@@ -4,11 +4,16 @@
 
 EdgeVPN Android is a native Android application that provides a mobile interface to the EdgeVPN decentralized networking library. The app enables users to create secure peer-to-peer VPN connections, forward services, transfer files, and manage network services directly from their Android devices.
 
+**Configuration Architecture**: The app uses two separate profile systems:
+- **Config Profiles**: Network-specific profiles containing connection tokens and Main parameters (API, DNS, services)
+- **Advanced Profiles**: Performance profiles containing Advanced libp2p parameters with automatic selection based on network conditions (WiFi/Mobile + Battery/Charging)
+
 ### 1.1 Goals
 - Bring EdgeVPN functionality to Android platform using gomobile bindings
 - Support both VPN and non-VPN modes of operation
-- Provide intuitive UI for complex networking configurations
+- Provide intuitive UI for complex networking configurations with two-tier profile system
 - Enable mobile-first use cases (file sharing, service forwarding on mobile)
+- Optimize performance automatically based on network conditions and power state
 
 ### 1.2 Non-Goals
 - iOS support (separate initiative)
@@ -24,24 +29,28 @@ EdgeVPN Android is a native Android application that provides a mobile interface
 ### Scope 1: Port Forwarding + API (MVP)
 **Target:** First working release
 - Join network without VPN interface
-- Service forwarding (service-add, service-connect)
+- Config profile management (create, edit, duplicate, delete)
+- Service forwarding (service-add, service-connect) per profile
 - API dashboard for network monitoring
-- Configuration management
+- Default Advanced profile with standard parameters
 
-### Scope 2: VPN Service
+### Scope 2: VPN Service + Advanced Profiles
 **Target:** Core VPN functionality
 - Full VPN mode with TUN interface
 - Android VpnService integration
 - IP address management
 - Network routing
+- Advanced profile management with network condition mapping
+- Manual and automatic Advanced profile selection
 
-### Scope 3: Additional Features
+### Scope 3: Additional Features + Auto-Switching
 **Target:** Feature parity with CLI
 - DNS server
 - File transfer (send/receive)
 - Egress proxy
-- Peer gating
-- Advanced network options
+- Automatic Advanced profile switching based on network type and power state
+- Advanced profile presets (WiFi/Mobile + Battery/Charging)
+- Profile import/export
 
 ---
 
@@ -65,6 +74,8 @@ EdgeVPN Android is a native Android application that provides a mobile interface
 
 ## 4.1 Configuration Management
 
+**Reference**: See [context/help-params-categorized.txt](context/help-params-categorized.txt) for parameter categorization (Hidden, Main, Advanced, Ignored)
+
 ### 4.1.1 Token/Config Input
 **Priority:** P0 (Scope 1)
 
@@ -77,102 +88,204 @@ EdgeVPN Android is a native Android application that provides a mobile interface
 - **FR-CFG-007**: App MUST validate token/config before saving
 - **FR-CFG-008**: QR code scanning/generation (moved to Scope 3)
 
-### 4.1.2 Profile Management
+### 4.1.2 Config Profile Management ("Config" Screen)
 **Priority:** P0 (Scope 1)
 
-- **FR-CFG-010**: Users can create, edit, delete network profiles
-- **FR-CFG-011**: Each profile has a user-friendly name
-- **FR-CFG-012**: Users can switch between profiles
-- **FR-CFG-013**: Profile includes all configuration parameters
-- **FR-CFG-014**: Last active profile is remembered
+**Concept**: Config profiles contain network token + Main-type parameters from the categorization. Each profile represents a specific EdgeVPN network with its services and settings. Users select which network to connect to by choosing a profile.
+
+- **FR-CFG-010**: Users can create, edit, delete, and duplicate Config profiles
+- **FR-CFG-011**: Each Config profile has a user-friendly name
+- **FR-CFG-012**: Users can switch between Config profiles
+- **FR-CFG-013**: Config profile includes:
+  - Network token/config (required)
+  - Main-type parameters (API, address, DNS, egress, router - see categorization)
+  - List of saved service configurations (service-add/service-connect)
+- **FR-CFG-014**: Last active Config profile is remembered
+- **FR-CFG-015**: Profile duplication creates a copy with "(Copy)" suffix in name
+- **FR-CFG-016**: Each profile maintains its own list of services
+- **FR-CFG-017**: Deleting a profile requires confirmation
+- **FR-CFG-018**: Profile name must be unique
+
+### 4.1.3 Advanced Profile Management ("Advanced" Screen)
+**Priority:** P1 (Scope 2)
+
+**Concept**: Advanced profiles contain Advanced-type parameters from the categorization. These profiles are independent from Config profiles and are mapped to network type (WiFi/GSM) + power state (Battery/Charging) combinations.
+
+- **FR-CFG-030**: Users can create, edit, delete Advanced profiles
+- **FR-CFG-031**: Advanced profile includes all Advanced-type parameters (libp2p, DHT, ledger, etc.)
+- **FR-CFG-032**: Advanced profiles have mapping to conditions:
+  - Network type: WiFi or Mobile Data (GSM)
+  - Power state: Battery or Charging
+  - 4 possible combinations: WiFi+Battery, WiFi+Charging, GSM+Battery, GSM+Charging
+- **FR-CFG-033**: One default Advanced profile with standard values from help.example
+- **FR-CFG-034**: Automatic profile switching based on network type and power state (Scope 3)
+- **FR-CFG-035**: Manual override to select specific Advanced profile (Scope 2)
+- **FR-CFG-036**: Advanced profiles are independent of Config profiles
+- **FR-CFG-037**: When no custom profile matches current conditions, use default profile
+- **FR-CFG-038**: Advanced profile name must be unique
+- **FR-CFG-039**: Display current active Advanced profile in status
 
 ---
 
-## 4.2 Parameter Configuration Screen
+## 4.2 Parameter Configuration Screens
 
-### 4.2.1 UI Layout
+**Architecture**: Two separate types of profiles with different purposes:
+1. **Config Screen**: Network-specific profiles ("Main" parameters)
+2. **Advanced Screen**: Performance/connectivity profiles ("Advanced" parameters)
+
+### 4.2.1 Config Screen (Main Parameters)
 **Priority:** P0 (Scope 1)
 
-Parameters are split into two screens:
-- **Main Screen**: Simple configuration with essential parameters only
-- **Advanced Screen**: All detailed parameters from CLI help
+**Purpose**: Configure network connection settings. Each Config profile represents a specific EdgeVPN network.
 
-#### Main Screen (Simple Configuration)
-Essential parameters only:
+**Reference**: "Main" type parameters from [context/help-params-categorized.txt](context/help-params-categorized.txt)
 
-- **FR-PAR-001**: Profile name (user-friendly)
+#### UI Elements:
+
+- **FR-PAR-001**: Config profile name (user-friendly, required, unique)
 - **FR-PAR-002**: Network token/config input (required)
+  - Text field with paste button
+  - File import button
+  - "Generate New Token" button
 - **FR-PAR-003**: Connection mode switches:
   - Enable VPN (toggle)
   - Enable Port Forwarding (toggle)
   - Both can be enabled simultaneously
 - **FR-PAR-004**: VPN virtual address (default: 10.1.0.1/24) - shown if VPN enabled
-- **FR-PAR-005**: Link to "Advanced Configuration" screen
+- **FR-PAR-005**: API settings:
+  - Enable API (toggle, default: false)
+  - API listen address (default: 127.0.0.1:8080)
+- **FR-PAR-006**: DNS settings:
+  - DNS listening address (default: empty/disabled)
+  - Enable DNS forwarding (toggle, default: true)
+  - DNS forward servers (list, default: 8.8.8.8:53, 1.1.1.1:53)
+- **FR-PAR-007**: Network routing:
+  - Enable egress (toggle, default: false)
+  - Router node (optional, peer ID to route all packets through)
+- **FR-PAR-008**: Services section:
+  - List of saved service-add configurations
+  - List of saved service-connect configurations
+  - Add/Edit/Delete service buttons
+- **FR-PAR-009**: Action buttons:
+  - Save Config Profile
+  - Duplicate Config Profile
+  - Delete Config Profile
+  - Connect (using this profile)
 
-#### Advanced Screen (All CLI Parameters)
-Complete parameter configuration:
+### 4.2.2 Advanced Screen (Advanced Parameters)
+**Priority:** P1 (Scope 2)
 
-#### Discovery Settings
-- **FR-PAR-010**: Enable/disable mDNS (default: true)
-- **FR-PAR-011**: Enable/disable DHT (default: true)
-- **FR-PAR-012**: DHT discovery interval (default: 720s)
-- **FR-PAR-013**: Bootstrap peers list (multiselect)
-- **FR-PAR-014**: Listen multiaddresses override
+**Purpose**: Configure low-level networking and performance parameters. Advanced profiles are independent from Config profiles and automatically selected based on network conditions.
 
-#### Network Behavior
-- **FR-PAR-020**: Enable/disable DHCP (default: false)
-- **FR-PAR-021**: Enable/disable transient connections (default: false)
-- **FR-PAR-022**: Enable/disable autorelay (default: true)
-- **FR-PAR-023**: Enable/disable holepunch (default: true)
-- **FR-PAR-024**: Enable/disable NAT service (default: true)
-- **FR-PAR-025**: Enable/disable NAT mapping (default: true)
-- **FR-PAR-026**: Low profile mode (default: true)
-- **FR-PAR-027**: Enable/disable egress (default: false)
+**Reference**: \"Advanced\" type parameters from [context/help-params-categorized.txt](context/help-params-categorized.txt)
 
-#### Ledger/Blockchain
-- **FR-PAR-030**: Ledger announce interval (default: 10s)
-- **FR-PAR-031**: Ledger sync interval (default: 10s)
-- **FR-PAR-032**: Ledger state directory path
+#### Profile Mapping:
 
-#### Connection Limits
-- **FR-PAR-040**: Max connections (default: 0 = unlimited)
-- **FR-PAR-041**: Connection high water mark
-- **FR-PAR-042**: Connection low water mark
-- **FR-PAR-043**: Resource management enable/disable
+- **FR-PAR-010**: Advanced profile name (user-friendly, required, unique)
+- **FR-PAR-011**: Profile mapping configuration:
+  - Network type: WiFi / Mobile Data (GSM) / Any
+  - Power state: Battery / Charging / Any
+  - Priority (for conflict resolution)
+- **FR-PAR-012**: Default profile indicator (one profile must be default)
+- **FR-PAR-013**: Active profile indicator (shows currently active profile)
 
-#### Security
-- **FR-PAR-050**: Whitelist peers (multiselect)
-- **FR-PAR-051**: Blacklist peers/CIDR (multiselect)
-- **FR-PAR-052**: Enable/disable peer guard (default: false)
-- **FR-PAR-053**: Enable/disable peer gating (default: false)
-- **FR-PAR-054**: Peer gate authentication token
+#### Discovery Settings (collapsible section)
+- **FR-PAR-020**: Enable/disable mDNS (default: true)
+- **FR-PAR-021**: Enable/disable DHT (default: true)
+- **FR-PAR-022**: DHT discovery interval (default: 720s)
+- **FR-PAR-023**: Bootstrap peers list (multiselect)
+- **FR-PAR-024**: Listen multiaddresses override
+- **FR-PAR-025**: DHT announce multiaddresses
+- **FR-PAR-026**: Discovery interval (default: 720s)
 
-#### DNS Settings (Scope 3)
-- **FR-PAR-060**: DNS listening address
-- **FR-PAR-061**: Enable/disable DNS forwarding (default: true)
-- **FR-PAR-062**: DNS forward servers (multiselect, default: 8.8.8.8:53, 1.1.1.1:53)
-- **FR-PAR-063**: DNS cache size (default: 200)
+#### Network Behavior (collapsible section)
+- **FR-PAR-030**: Enable/disable DHCP (default: false)
+- **FR-PAR-031**: Enable/disable transient connections (default: false)
+- **FR-PAR-032**: Enable/disable autorelay (default: true)
+- **FR-PAR-033**: Autorelay discovery interval (default: 5m)
+- **FR-PAR-034**: Autorelay static only (default: false)
+- **FR-PAR-035**: Autorelay static peers list
+- **FR-PAR-036**: Enable/disable holepunch (default: true)
+- **FR-PAR-037**: Enable/disable NAT service (default: true)
+- **FR-PAR-038**: Enable/disable NAT mapping (default: true)
+- **FR-PAR-039**: Low profile mode (default: true)
+- **FR-PAR-040**: Timeout (default: 15s)
+- **FR-PAR-041**: MTU (default: 1200)
+- **FR-PAR-042**: Packet MTU (default: 1420)
+- **FR-PAR-043**: Channel buffer size (default: 0)
 
-#### Logging
-- **FR-PAR-070**: Log level (info/debug/warn/error)
-- **FR-PAR-071**: Libp2p log level (default: fatal)
+#### Ledger/Blockchain (collapsible section)
+- **FR-PAR-050**: Ledger announce interval (default: 10s)
+- **FR-PAR-051**: Ledger sync interval (default: 10s)
+- **FR-PAR-052**: Ledger state directory path
 
-### 4.2.2 Advanced Parameter Input
-**Priority:** P1 (Scope 1)
+#### Connection Limits (collapsible section)
+- **FR-PAR-060**: Max connections (default: 0 = unlimited)
+- **FR-PAR-061**: Connection high water mark (default: 0)
+- **FR-PAR-062**: Connection low water mark (default: 0)
+- **FR-PAR-063**: Enable resource management (default: false)
+- **FR-PAR-064**: Resource limit scope (default: system)
+- **FR-PAR-065**: Resource limit config file path
+- **FR-PAR-066**: Limit config streams (default: 200)
+- **FR-PAR-067**: Limit config streams inbound (default: 30)
+- **FR-PAR-068**: Limit config streams outbound (default: 30)
+- **FR-PAR-069**: Limit config connections (default: 200)
+- **FR-PAR-070**: Limit config connections inbound (default: 30)
+- **FR-PAR-071**: Limit config connections outbound (default: 30)
+- **FR-PAR-072**: Limit config FD (default: 30)
 
-- **FR-PAR-100**: Text field for manual parameter entry
-- **FR-PAR-101**: Support CLI-style parameters (e.g., `--max-connections 100`)
-- **FR-PAR-102**: Parse and validate manual parameters
-- **FR-PAR-103**: Manual parameters override UI settings
-- **FR-PAR-104**: Show warning for conflicting parameters
+#### NAT & Rate Limiting (collapsible section)
+- **FR-PAR-080**: Enable NAT rate limit (default: true)
+- **FR-PAR-081**: NAT rate limit global (default: 10)
+- **FR-PAR-082**: NAT rate limit peer (default: 10)
+- **FR-PAR-083**: NAT rate limit interval (default: 60s)
 
-### 4.2.3 Configuration Presets
-**Priority:** P2 (Scope 2)
+#### Security & Peering (collapsible section)
+- **FR-PAR-090**: Whitelist peers (multiselect)
+- **FR-PAR-091**: Blacklist peers/CIDR (multiselect)
+- **FR-PAR-092**: Static peer table (ip:peerid format)
+- **FR-PAR-093**: Concurrency (default: 8)
 
-- **FR-PAR-110**: Provide "Quick Setup" preset (minimal config)
-- **FR-PAR-111**: Provide "Maximum Compatibility" preset
-- **FR-PAR-112**: Provide "Low Battery" preset
-- **FR-PAR-113**: Provide "Maximum Security" preset
+#### Health Checks (collapsible section)
+- **FR-PAR-100**: Aliveness healthcheck interval (default: 120s)
+- **FR-PAR-101**: Aliveness healthcheck scrub interval (default: 600s)
+- **FR-PAR-102**: Aliveness healthcheck max interval (default: 900s)
+
+#### Logging (collapsible section)
+- **FR-PAR-110**: Log level (info/debug/warn/error, default: info)
+- **FR-PAR-111**: Libp2p log level (default: fatal)
+- **FR-PAR-112**: Debug mode (default: false)
+
+#### Action Buttons:
+- **FR-PAR-120**: Save Advanced Profile
+- **FR-PAR-121**: Duplicate Advanced Profile
+- **FR-PAR-122**: Delete Advanced Profile
+- **FR-PAR-123**: Reset to Defaults
+
+### 4.2.3 Advanced Profile Presets (Future)
+**Priority:** P2 (Scope 3)
+
+Pre-configured Advanced profiles for common scenarios:
+
+- **FR-PAR-130**: \"WiFi - High Performance\" preset
+  - Higher connection limits, more aggressive discovery
+- **FR-PAR-131**: \"WiFi - Battery Saver\" preset  
+  - Moderate limits, standard discovery intervals
+- **FR-PAR-132**: \"Mobile Data - Low Bandwidth\" preset
+  - Lower MTU, reduced connections, longer intervals
+- **FR-PAR-133**: \"Mobile Data - Battery Critical\" preset
+  - Minimal connections, maximum intervals, low profile mode
+- **FR-PAR-134**: Users can create profiles from presets
+- **FR-PAR-135**: Users can customize preset-based profiles
+
+### 4.2.4 Profile Import/Export
+**Priority:** P2 (Scope 3)
+
+- **FR-PAR-140**: Export Config profile (with services) to file
+- **FR-PAR-141**: Export Advanced profile to file
+- **FR-PAR-142**: Import Config profile from file
+- **FR-PAR-143**: Import Advanced profile from file
+- **FR-PAR-144**: Share profile via Android share sheet
 
 ---
 
@@ -372,128 +485,142 @@ Complete parameter configuration:
 
 #### 6.1.1 Main Screens (Bottom Navigation)
 
-1. **Dashboard/Status**
+1. **Dashboard**
    - Connection status indicator
    - Quick stats (peers, bandwidth, uptime)
    - Quick connect/disconnect button
-   - Active profile name
+   - Active network profile name
    - "Open API Dashboard" button (launches browser)
 
-2. **Services**
-   - Port forwarding management
-   - Service discovery list
-   - Add/connect buttons
+2. **Network**
+   - Network profile selector dropdown with "New Profile" and Delete button
+   - Network token/config input
+   - Connection modes (VPN, Port Forwarding)
+   - Sticky "Save Profile" button at bottom (floating with gradient)
 
-3. **Configuration**
-   - Simple configuration (main screen)
-   - Button to open "Advanced Settings" screen
-   - Profile switcher
+3. **Advanced**
+   - Manual CLI parameters section (expanded by default, at top)
+   - Connection settings (collapsible)
+   - Discovery settings (collapsible)
+   - Network behavior (collapsible)
+   - Security settings (collapsible)
+   - DNS settings (collapsible)
+   - Sticky "Reset" and "Save" buttons at bottom (floating with gradient)
 
-4. **Settings**
-   - Profile management
+4. **Info**
    - App settings
    - About/Help
+   - Version information
 
-**Note**: Separate full-screen "Advanced Configuration" accessed from Configuration tab
+#### 6.1.2 Network Profile Management
 
-#### 6.1.2 Profile Management Screen
-
-- List of saved profiles
-- Add new profile (FAB)
-- Each profile card shows:
-  - Profile name
+**Integrated into Network Screen:**
+- Dropdown selector showing current network profile
+- "New Profile" option in dropdown menu
+- Delete button next to dropdown
+- Profile selection persists across app sessions
+  - Network identifier (first 8 chars of token hash)
   - Last connected time
-  - Connection mode (VPN/No-VPN)
-  - Quick action buttons (connect, edit, delete)
+  - Connection mode indicators (VPN/Port Forwarding/Both)
+  - Number of saved services
+  - Quick action buttons (connect, edit, duplicate, delete)
+- Profile selector for quick switching
+- Active profile highlighted
 
-#### 6.1.3 Main Configuration Screen (Simple)
+**Advanced Profiles Tab:**
+- List of saved Advanced profiles
+- Add new Advanced profile (FAB)
+- Each Advanced profile card shows:
+  - Profile name
+  - Mapping conditions (WiFi/GSM, Battery/Charging, or "Default")
+  - Active indicator (if currently in use)
+  - Quick action buttons (edit, duplicate, delete)
+- Cannot delete default profile
+- Show which profile would activate for each condition
 
-**Layout:** Clean, simple form with essential settings only
+#### 6.1.3 Network Screen (Main Parameters)
 
-1. **Profile** 
-   - Profile name
-   - Profile selector dropdown
+**Layout:** Scrollable form with floating action button
 
-2. **Network Configuration**
-   - Token/Config input (text field + file import button)
+1. **Profile Selector**
+   - Network profile dropdown selector
+   - Delete button (icon) next to dropdown
+   - "New Profile" option in dropdown menu
+
+2. **Network Token Card**
+   - Token/Config input (multiline text field, 3 lines)
+   - Paste from clipboard button
+   - Import from file button
    - "Generate New Token" button
 
-3. **Connection Modes** (Both can be active simultaneously)
+3. **Connection Modes Card**
    - Enable VPN (toggle switch)
-     - VPN Address field (shown when enabled)
-     - Interface name (optional, default: edgevpn0)
+     - VPN Address field (shown when enabled, default: 10.1.0.1/24)
    - Enable Port Forwarding (toggle switch)
 
-4. **Actions**
-   - "Connect" button (primary action)
-   - "Advanced Settings" button (secondary)
+4. **Floating Action Button** (sticky at bottom with transparent gradient)
    - "Save Profile" button
 
-#### 6.1.4 Advanced Configuration Screen
+#### 6.1.4 Advanced Screen (libp2p Parameters)
 
-**Layout:** Full-screen with scrollable collapsible sections
+**Layout:** Scrollable form with collapsible sections and floating action buttons
 
-All CLI parameters organized in sections:
+**Note:** Single profile only - no profile management. Settings apply globally to all network profiles.
 
-1. **Connection Settings** (collapsible)
-   - Interface name (default: edgevpn0)
-   - MTU settings (default: 1200/1420)
-   - Timeout value (default: 15s)
+**Manual Parameters Section** (expanded by default, at top)
+- Custom CLI parameters text field (multiline, 3 lines)
+- Help text: "Advanced: Enter CLI parameters directly. These will override other settings."
+- "Parse & Validate" button
 
-2. **Discovery** (collapsible)
-   - mDNS toggle
-   - DHT toggle
-   - Discovery interval
-   - Bootstrap peers
+**Collapsible Sections** (all collapsed by default):
 
-3. **Network Behavior** (collapsible)
-   - All network toggles
-   - Timeout/MTU settings
+1. **Discovery Settings**
+   - All discovery-related parameters (mDNS, DHT, intervals, peers)
 
-4. **Security** (collapsible)
-   - Whitelist/Blacklist
-   - Peer gating options
+2. **Network Behavior**
+   - Connection behavior toggles (DHCP, autorelay, holepunch, NAT)
+   - Timeout, MTU, buffer settings
 
-5. **Advanced** (collapsible)
-   - Ledger settings
-   - Connection limits
-   - Resource management
-   - Logging levels
+3. **Ledger/Blockchain**
+   - Ledger intervals and directory
 
-6. **DNS Settings** (collapsible - Scope 3)
-   - DNS listening address
-   - Enable/disable DNS forwarding
-   - DNS forward servers
-   - DNS cache size
+4. **Connection Limits**
+   - Max connections, water marks, resource management
 
-7. **Manual Parameters** (collapsible)
-   - Text input field
-   - Help text with examples
-   - "Parse & Validate" button
+5. **NAT & Rate Limiting**
+   - NAT rate limiting settings
 
-#### 6.1.5 Service Management Screen
+6. **Security & Peering**
+   - Whitelist, blacklist, static peers
 
-**Tabs:**
-- **Expose Services**: List of services being exposed
-- **Connect to Services**: List of service connections
-- **Discover**: Available services on network
+7. **Health Checks**
+   - Aliveness intervals
 
-**Actions:**
-- Add Service (FAB): Opens dialog with name + address fields
-- Connect to Service: Select from discovered + specify local port
-- Stop/Disconnect: Swipe or menu action
+8. **Logging**
+   - Network behavior settings (collapsible)
+   - Security settings (collapsible)
+   - DNS settings (collapsible)
+   - Log levels and debug mode
 
-#### 6.1.6 Connection Status Screen
+**Floating Action Buttons** (sticky at bottom with transparent gradient):
+- "Reset" button (outlined)
+- "Save" button (filled)
+
+**Help:**
+- Each section has expandable/collapsible cards
+- Parameter descriptions within cards
+
+#### 6.1.5 Connection Status (Dashboard Details)
 
 - Large status indicator (Connected/Disconnected/Connecting)
 - Connection details:
-  - Profile name
-  - Mode (VPN/Port Forwarding)
+  - Active network profile name
+  - Mode (VPN/Port Forwarding/Both)
   - Duration
   - Peers connected
   - Bandwidth (up/down)
-- Logs viewer (collapsible)
-- Disconnect button
+- "Open API Dashboard" button
+- Connect/Disconnect button
 
 ---
 
@@ -585,25 +712,189 @@ type EventCallback interface {
 func (n *EdgeVPNNode) SetCallback(cb EventCallback) { }
 ```
 
+### 7.4 Advanced Profile Selection Logic
+
+**Purpose**: Automatically select the appropriate Advanced profile based on device state.
+
+**Implementation** (Kotlin):
+
+```kotlin
+class AdvancedProfileSelector(
+    private val profileRepository: AdvancedProfileRepository,
+    private val networkMonitor: NetworkMonitor,
+    private val powerMonitor: PowerMonitor
+) {
+    
+    fun selectProfile(manualOverride: AdvancedProfile? = null): AdvancedProfile {
+        // Manual override takes precedence
+        if (manualOverride != null) {
+            return manualOverride
+        }
+        
+        val context = ProfileSelectionContext(
+            currentNetworkType = networkMonitor.getCurrentNetworkType(),
+            currentPowerState = powerMonitor.getCurrentPowerState()
+        )
+        
+        // Find matching profile based on priority
+        val matchingProfiles = profileRepository.getAll()
+            .filter { it.matches(context) }
+            .sortedByDescending { it.priority }
+        
+        return matchingProfiles.firstOrNull() 
+            ?: profileRepository.getDefaultProfile()
+    }
+    
+    private fun AdvancedProfile.matches(context: ProfileSelectionContext): Boolean {
+        val networkMatches = networkType == NetworkType.ANY 
+            || networkType == context.currentNetworkType
+        val powerMatches = powerState == PowerState.ANY 
+            || powerState == context.currentPowerState
+        return networkMatches && powerMatches
+    }
+}
+```
+
 ---
 
 ## 8. Data Models
 
-### 8.1 Profile Entity
+### 8.1 Config Profile Entity
+
+**Purpose**: Represents a specific EdgeVPN network connection with Main parameters.
 
 ```kotlin
-@Entity(tableName = "profiles")
-data class Profile(
+@Entity(tableName = "config_profiles")
+data class ConfigProfile(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    val name: String,
-    val token: String,
-    val isVpnMode: Boolean,
-    val parameters: Map<String, String>, // All CLI parameters
-    val manualParameters: String?,
+    val name: String,              // User-friendly name (unique)
+    val token: String,             // Network token/config
+    val tokenHash: String,         // Hash for display/identification
+    
+    // Connection modes
+    val enableVpn: Boolean = false,
+    val enablePortForwarding: Boolean = true,
+    
+    // Main parameters
+    val vpnAddress: String = "10.1.0.1/24",
+    val enableApi: Boolean = false,
+    val apiListenAddress: String = "127.0.0.1:8080",
+    val dnsAddress: String? = null,  // null = disabled
+    val dnsForwarding: Boolean = true,
+    val dnsForwardServers: List<String> = listOf("8.8.8.8:53", "1.1.1.1:53"),
+    val enableEgress: Boolean = false,
+    val routerNode: String? = null,  // Peer ID
+    
+    // Services
+    val services: List<ServiceConfig> = emptyList(),
+    
+    // Metadata
     val createdAt: Long,
-    val lastConnectedAt: Long?
+    val lastConnectedAt: Long? = null,
+    val lastModifiedAt: Long
 )
+
+### 8.2 Advanced Profile Entity
+
+**Purpose**: Contains Advanced parameters with mapping to network conditions.
+
+```kotlin
+@Entity(tableName = "advanced_profiles")
+data class AdvancedProfile(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val name: String,              // User-friendly name (unique)
+    
+    // Profile mapping
+    val networkType: NetworkType = NetworkType.ANY,
+    val powerState: PowerState = PowerState.ANY,
+    val isDefault: Boolean = false,
+    val priority: Int = 0,        // For conflict resolution
+    
+    // Discovery settings
+    val enableMdns: Boolean = true,
+    val enableDht: Boolean = true,
+    val dhtInterval: Int = 720,
+    val discoveryInterval: Int = 720,
+    val bootstrapPeers: List<String> = emptyList(),
+    val listenMultiaddrs: List<String> = emptyList(),
+    val dhtAnnounceMultiaddrs: List<String> = emptyList(),
+    
+    // Network behavior
+    val enableDhcp: Boolean = false,
+    val transientConn: Boolean = false,
+    val enableAutorelay: Boolean = true,
+    val autorelayInterval: String = "5m",
+    val autorelayStaticOnly: Boolean = false,
+    val autorelayStaticPeers: List<String> = emptyList(),
+    val enableHolepunch: Boolean = true,
+    val enableNatService: Boolean = true,
+    val enableNatMap: Boolean = true,
+    val lowProfile: Boolean = true,
+    val timeout: String = "15s",
+    val mtu: Int = 1200,
+    val packetMtu: Int = 1420,
+    val channelBufferSize: Int = 0,
+    
+    // Ledger
+    val ledgerAnnounceInterval: Int = 10,
+    val ledgerSyncInterval: Int = 10,
+    val ledgerStateDir: String? = null,
+    
+    // Connection limits
+    val maxConnections: Int = 0,
+    val connectionHighWater: Int = 0,
+    val connectionLowWater: Int = 0,
+    val enableResourceManagement: Boolean = false,
+    val limitScope: String = "system",
+    val limitFile: String? = null,
+    val limitConfigStreams: Int = 200,
+    val limitConfigStreamsInbound: Int = 30,
+    val limitConfigStreamsOutbound: Int = 30,
+    val limitConfigConns: Int = 200,
+    val limitConfigConnsInbound: Int = 30,
+    val limitConfigConnsOutbound: Int = 30,
+    val limitConfigFd: Int = 30,
+    
+    // NAT & Rate limiting
+    val enableNatRateLimit: Boolean = true,
+    val natRateLimitGlobal: Int = 10,
+    val natRateLimitPeer: Int = 10,
+    val natRateLimitInterval: Int = 60,
+    
+    // Security
+    val whitelistPeers: List<String> = emptyList(),
+    val blacklistPeers: List<String> = emptyList(),
+    val staticPeerTable: List<String> = emptyList(),
+    val concurrency: Int = 8,
+    
+    // Health checks
+    val healthcheckInterval: Int = 120,
+    val healthcheckScrubInterval: Int = 600,
+    val healthcheckMaxInterval: Int = 900,
+    
+    // Logging
+    val logLevel: String = "info",
+    val libp2pLogLevel: String = "fatal",
+    val debugMode: Boolean = false,
+    
+    // Metadata
+    val createdAt: Long,
+    val lastModifiedAt: Long
+)
+
+enum class NetworkType {
+    WIFI,
+    MOBILE,  // GSM/LTE/5G
+    ANY
+}
+
+enum class PowerState {
+    BATTERY,
+    CHARGING,
+    ANY
+}
 ```
 
 ### 8.2 Service Configuration
@@ -633,7 +924,9 @@ sealed class ConnectionState {
     data class Connected(
         val startTime: Long,
         val peerCount: Int,
-        val mode: ConnectionMode
+        val mode: ConnectionMode,
+        val activeConfigProfile: ConfigProfile,
+        val activeAdvancedProfile: AdvancedProfile
     ) : ConnectionState()
     data class Error(val message: String) : ConnectionState()
 }
@@ -643,6 +936,22 @@ enum class ConnectionMode {
     PORT_FORWARDING,
     BOTH  // VPN and port forwarding simultaneously
 }
+
+### 8.4 Profile Selection Result
+
+**Purpose**: Determines which Advanced profile to use based on current conditions.
+
+```kotlin
+data class ProfileSelectionContext(
+    val currentNetworkType: NetworkType,
+    val currentPowerState: PowerState
+)
+
+data class ActiveProfileState(
+    val configProfile: ConfigProfile,
+    val advancedProfile: AdvancedProfile,
+    val selectionReason: String  // "matched", "default", "manual override"
+)
 ```
 
 ---
@@ -651,19 +960,23 @@ enum class ConnectionMode {
 
 ### Scope 1: Port Forwarding + API
 
-**US-1.1**: As a user, I want to generate a new token or import an existing one so that I can connect to my EdgeVPN network.
+**US-1.1**: As a user, I want to create multiple Config profiles for different networks so that I can easily switch between work and personal VPNs.
 
-**US-1.2**: As a user, I want to expose a local service (e.g., SSH on port 22) so that my peers can access it.
+**US-1.2**: As a user, I want to duplicate a Config profile so that I can create similar configurations without starting from scratch.
 
-**US-1.3**: As a user, I want to connect to a service on the network so that I can access remote services on my device.
+**US-1.3**: As a user, I want each Config profile to remember its services so that I don't have to reconfigure them every time.
 
-**US-1.4**: As a user, I want to see all connected peers and services so that I know the network status.
+**US-1.4**: As a user, I want to generate a new token or import an existing one so that I can connect to my EdgeVPN network.
 
-**US-1.5**: As a developer, I want to configure advanced parameters so that I can optimize for my use case.
+**US-1.5**: As a user, I want to expose a local service (e.g., SSH on port 22) and save it to my profile so that my peers can access it.
 
-**US-1.6**: As a user, I want to see API dashboard data so that I can monitor the network.
+**US-1.6**: As a user, I want to connect to a service on the network so that I can access remote services on my device.
 
-### Scope 2: VPN Service
+**US-1.7**: As a user, I want to see all connected peers and services so that I know the network status.
+
+**US-1.8**: As a user, I want to see API dashboard data so that I can monitor the network.
+
+### Scope 2: VPN Service + Advanced Profiles
 
 **US-2.1**: As a user, I want to enable VPN mode while keeping port forwarding active so that I can have both functionalities.
 
@@ -673,6 +986,14 @@ enum class ConnectionMode {
 
 **US-2.4**: As a user, I want to toggle VPN and port forwarding independently so that I can choose my connection mode.
 
+**US-2.5**: As an advanced user, I want to create multiple Advanced profiles so that I can optimize connection parameters for different scenarios.
+
+**US-2.6**: As an advanced user, I want to map Advanced profiles to network conditions (WiFi/Mobile + Battery/Charging) so that the app uses appropriate settings automatically.
+
+**US-2.7**: As a user, I want to manually override the Advanced profile selection so that I can force specific settings when needed.
+
+**US-2.8**: As a user, I want to see which Advanced profile is currently active so that I understand the current connection behavior.
+
 ### Scope 3: Additional Features
 
 **US-3.1**: As a user, I want to send files to peers so that I can share data securely.
@@ -680,6 +1001,14 @@ enum class ConnectionMode {
 **US-3.2**: As a user, I want to receive files from peers so that I can access shared data.
 
 **US-3.3**: As a user, I want to use the DNS server so that I can resolve internal network names.
+
+**US-3.4**: As a mobile user, I want the app to automatically switch Advanced profiles when I switch from WiFi to mobile data so that it uses battery-efficient settings.
+
+**US-3.5**: As a mobile user, I want the app to automatically switch Advanced profiles when I connect my charger so that it uses high-performance settings.
+
+**US-3.6**: As an advanced user, I want to create custom preset-based profiles (WiFi high-performance, mobile battery-saver) so that I can quickly configure optimal settings.
+
+**US-3.7**: As a user, I want to export and import Config and Advanced profiles so that I can share configurations or backup my settings.
 
 ---
 
@@ -720,26 +1049,37 @@ enum class ConnectionMode {
 ### Phase 1: Foundation (Weeks 1-3)
 - Setup project structure
 - Create gomobile bindings
-- Implement basic UI (profile management)
-- Database & repository layer
+- Implement basic UI (navigation, screens structure)
+- Database & repository layer (Config profiles, Advanced profiles)
+- Default Advanced profile initialization
 
-### Phase 2: Scope 1 - Port Forwarding (Weeks 4-7)
+### Phase 2: Scope 1 - Port Forwarding + Config Profiles (Weeks 4-7)
+- Config profile management (create, edit, duplicate, delete)
+- Config screen UI (Main parameters)
+- Service management (service-add, service-connect)
 - Background service implementation
 - Port forwarding features
 - API client & dashboard
-- Configuration screen with all parameters
 - Testing & bug fixes
 
-### Phase 3: Scope 2 - VPN (Weeks 8-11)
+### Phase 3: Scope 2 - VPN + Advanced Profiles (Weeks 8-11)
 - VpnService integration
 - TUN device handling
 - VPN connection management
+- Advanced profile management (create, edit, duplicate, delete)
+- Advanced screen UI (Advanced parameters)
+- Profile mapping UI (network type + power state)
+- Advanced profile selection logic
+- Manual profile override
 - Testing & bug fixes
 
 ### Phase 4: Scope 3 - Additional Features (Weeks 12-15)
 - File transfer
 - DNS server
 - Proxy features
+- Automatic Advanced profile switching (network + power state monitoring)
+- Advanced profile presets (WiFi/Mobile + Battery/Charging)
+- Profile import/export
 - Polish & optimization
 
 ### Phase 5: Release (Week 16)
@@ -768,12 +1108,60 @@ enum class ConnectionMode {
 5. **Q**: Support for tablets/landscape mode?  
    **A**: Not in initial scope, but use responsive layouts
 
-6. **Q**: Should API server always run or only when explicitly enabled?  
-   **A**: TBD - Recommend always-on for Scope 1 simplicity
+6. ~~**Q**: How to handle different parameter sets for different use cases?~~  
+   **A**: ✅ **RESOLVED** - Two separate profile types: Config (network-specific, Main params) and Advanced (performance, Advanced params with network condition mapping)
 
 ---
 
-## 14. Future Enhancements (Post-Launch)
+## 14. Initial Setup & Default Profiles
+
+### 14.1 Default Advanced Profile
+
+On first app launch, create one default Advanced profile:
+
+**Profile Name**: "Default"
+**Mapping**: Network Type = ANY, Power State = ANY, Default = true
+**Parameters**: All default values from [context/help.example](context/help.example)
+
+Key default values:
+- mDNS: true
+- DHT: true
+- DHT interval: 720s
+- Autorelay: true
+- Holepunch: true
+- NAT service: true
+- NAT map: true
+- Low profile: true
+- Timeout: 15s
+- MTU: 1200
+- Packet MTU: 1420
+- Ledger intervals: 10s
+- Log level: info
+- Libp2p log level: fatal
+
+### 14.2 Future Default Presets (Scope 3)
+
+When preset functionality is implemented, create 4 additional default profiles:
+
+1. **"WiFi - High Performance"**
+   - Mapping: WiFi + Charging
+   - Higher connection limits, aggressive discovery
+   
+2. **"WiFi - Battery Saver"**
+   - Mapping: WiFi + Battery
+   - Moderate settings
+
+3. **"Mobile Data - Standard"**
+   - Mapping: Mobile + Charging
+   - Lower MTU, moderate intervals
+
+4. **"Mobile Data - Battery Saver"**
+   - Mapping: Mobile + Battery
+   - Minimal connections, maximum intervals
+
+---
+
+## 15. Future Enhancements (Post-Launch)
 
 - 🔮 Wizard-style setup for first-time users
 - 🔮 Embedded WebView for API dashboard
@@ -788,23 +1176,34 @@ enum class ConnectionMode {
 - 🔮 mDNS service advertising
 - 🔮 Network topology visualization
 - 🔮 Internationalization (i18n)
+- 🔮 Automatic Advanced profile switching based on network conditions (Scope 3)
 
 ---
 
-## 15. Appendices
+## 16. Appendices
 
-### 15.1 CLI Parameter Mapping
+### 16.1 Parameter Categorization Reference
+
+See [context/help-params-categorized.txt](context/help-params-categorized.txt) for complete parameter categorization:
+- **Hidden**: Essential app lifecycle parameters (not exposed in UI)
+- **Main**: User-configurable network parameters (Config screen)
+- **Advanced**: Low-level libp2p parameters (Advanced screen)
+- **Ignored**: Not used for mobile platform
+
+### 16.2 CLI Parameter Mapping
 
 Complete mapping of all CLI parameters to Android UI elements available in separate document.
 
-### 15.2 API Endpoints Reference
+### 16.3 API Endpoints Reference
 
 Reference EdgeVPN documentation: https://mudler.github.io/edgevpn
 
-### 15.3 Glossary
+### 16.4 Glossary
 
 - **Token**: Base64-encoded EdgeVPN configuration
-- **Profile**: Saved network configuration in the app
+- **Config Profile**: Network-specific profile with Main parameters and services
+- **Advanced Profile**: Performance profile with Advanced parameters and condition mapping
+- **Profile Mapping**: Automatic selection of Advanced profiles based on network type and power state
 - **Peer**: Another node in the EdgeVPN network
 - **Service**: TCP endpoint exposed or consumed via EdgeVPN
 - **Ledger**: Distributed key-value store across network

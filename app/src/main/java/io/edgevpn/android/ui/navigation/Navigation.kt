@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -16,27 +17,26 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.edgevpn.android.R
 import io.edgevpn.android.ui.screens.*
+import io.edgevpn.android.ui.viewmodel.DashboardViewModel
 
 sealed class Screen(val route: String, val title: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     object Dashboard : Screen("dashboard", R.string.nav_dashboard, Icons.Filled.Dashboard)
-    object Services : Screen("services", R.string.nav_services, Icons.Filled.Dns)
-    object Config : Screen("config", R.string.nav_config, Icons.Filled.Settings)
-    object Settings : Screen("settings", R.string.nav_settings, Icons.Filled.SettingsApplications)
-}
-
-object AdvancedSettings {
-    const val route = "advanced_settings"
+    object Network : Screen("network", R.string.nav_network, Icons.Filled.AccountCircle)
+    object Advanced : Screen("advanced", R.string.nav_advanced, Icons.Filled.Tune)
+    object Info : Screen("info", R.string.nav_info, Icons.Filled.Info)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EdgeVPNApp() {
     val navController = rememberNavController()
+    val viewModel: DashboardViewModel = viewModel()
+    
     val screens = listOf(
         Screen.Dashboard,
-        Screen.Services,
-        Screen.Config,
-        Screen.Settings
+        Screen.Network,
+        Screen.Advanced,
+        Screen.Info
     )
 
     Scaffold(
@@ -79,23 +79,16 @@ fun EdgeVPNApp() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Dashboard.route) {
-                DashboardScreen()
+                DashboardScreenNew(viewModel)
             }
-            composable(Screen.Services.route) {
-                ServicesScreen()
+            composable(Screen.Network.route) {
+                ConfigurationScreen()
             }
-            composable(Screen.Config.route) {
-                ConfigurationScreen(
-                    onNavigateToAdvanced = { navController.navigate(AdvancedSettings.route) }
-                )
+            composable(Screen.Advanced.route) {
+                AdvancedSettingsScreen()
             }
-            composable(Screen.Settings.route) {
+            composable(Screen.Info.route) {
                 SettingsScreen()
-            }
-            composable(AdvancedSettings.route) {
-                AdvancedSettingsScreen(
-                    onNavigateBack = { navController.popBackStack() }
-                )
             }
         }
     }

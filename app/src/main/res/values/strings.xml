@@ -3,9 +3,9 @@
     
     <!-- Bottom Navigation -->
     <string name="nav_dashboard">Dashboard</string>
-    <string name="nav_services">Services</string>
-    <string name="nav_config">Configuration</string>
-    <string name="nav_settings">Settings</string>
+    <string name="nav_network">Network</string>
+    <string name="nav_advanced">Advanced</string>
+    <string name="nav_info">Info</string>
     
     <!-- Dashboard Screen -->
     <string name="status_disconnected">Disconnected</string>
