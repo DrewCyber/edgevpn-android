@@ -23,6 +23,7 @@ sealed class Screen(val route: String, val title: Int, val icon: androidx.compos
     object Dashboard : Screen("dashboard", R.string.nav_dashboard, Icons.Filled.Dashboard)
     object Network : Screen("network", R.string.nav_network, Icons.Filled.AccountCircle)
     object Advanced : Screen("advanced", R.string.nav_advanced, Icons.Filled.Tune)
+    object Logs : Screen("logs", R.string.nav_logs, Icons.Filled.Article)
     object Info : Screen("info", R.string.nav_info, Icons.Filled.Info)
 }
 
@@ -36,6 +37,7 @@ fun EdgeVPNApp() {
         Screen.Dashboard,
         Screen.Network,
         Screen.Advanced,
+        Screen.Logs,
         Screen.Info
     )
 
@@ -86,6 +88,9 @@ fun EdgeVPNApp() {
             }
             composable(Screen.Advanced.route) {
                 AdvancedSettingsScreen()
+            }
+            composable(Screen.Logs.route) {
+                LogsScreen()
             }
             composable(Screen.Info.route) {
                 SettingsScreen()

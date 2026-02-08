@@ -30,7 +30,7 @@ GLOBAL OPTIONS:
 // Hidden:
    -g                                                                       Generates a new configuration and prints it on screen (default: false)
    -b                                                                       Encodes the new config in base64, so it can be used as a token (default: false)
-   --config value                                                           Specify a path to a edgevpn config file [$EDGEVPNCONFIG]
+   --token value                                                            Specify an edgevpn token in place of a config file [$EDGEVPNTOKEN]
    --lease-dir value                                                        DHCP leases directory (default: "/Users/atregu/.edgevpn/leases") [$DHCPLEASEDIR]
    --ledger-state value                                                     Specify a ledger state directory [$EDGEVPNLEDGERSTATE]
 // Main:
@@ -95,10 +95,10 @@ GLOBAL OPTIONS:
    --static-peertable ip:peerid [ --static-peertable ip:peerid ]            List of static peers to use (in ip:peerid format) [$EDGEVPNSTATICPEERTABLE]
    --whitelist value [ --whitelist value ]                                  List of peers in the whitelist [$EDGEVPNWHITELIST]
 // Ignored:
+   --config value                                                           Specify a path to a edgevpn config file [$EDGEVPNCONFIG]
    --key-otp-interval value                                                 Tweaks default otp interval (in seconds) when generating new tokens (default: 360)
    --interface value                                                        Interface name (default: "edgevpn0") [$IFACE]
    --bootstrap-iface                                                        Setup interface on startup (need privileges) (default: true) [$EDGEVPNBOOTSTRAPIFACE]
-   --token value                                                            Specify an edgevpn token in place of a config file [$EDGEVPNTOKEN]
    --peerguard                                                              Enable peerguard. (Experimental) (default: false) [$PEERGUARD]
    --peergate                                                               Enable peergating. (Experimental) (default: false) [$PEERGATE]
    --peergate-autoclean                                                     Enable peergating autoclean. (Experimental) (default: false) [$PEERGATE_AUTOCLEAN]
