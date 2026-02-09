@@ -1,0 +1,4 @@
+[submodule "lib/edgevpn"]
+	path = lib/edgevpn
+	url = git@github.com:DrewCyber/edgevpn.git
+	branch = mobile
