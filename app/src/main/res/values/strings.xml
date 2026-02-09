@@ -38,12 +38,15 @@
     <string name="paste_token">Paste Token</string>
     <string name="import_file">Import File</string>
     <string name="generate_token">Generate New Token</string>
+    <string name="vpn">VPN</string>
+    <string name="dhcp">DHCP</string>
+    <string name="api">API</string>
     <string name="connection_modes">Connection Modes</string>
     <string name="enable_vpn">Enable VPN</string>
     <string name="vpn_address">VPN Address</string>
     <string name="enable_port_forwarding">Enable Port Forwarding</string>
     <string name="advanced_settings">Advanced Settings</string>
-    <string name="save_profile">Save Profile</string>
+    <string name="save_profile">Start VPN</string>
     
     <!-- Advanced Configuration -->
     <string name="advanced_configuration">Advanced Configuration</string>

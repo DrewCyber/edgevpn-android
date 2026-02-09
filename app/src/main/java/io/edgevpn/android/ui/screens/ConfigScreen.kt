@@ -8,49 +8,46 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.edgevpn.android.R
-import io.edgevpn.android.data.ConfigProfile
-import io.edgevpn.android.ui.viewmodel.DashboardViewModel
+import io.edgevpn.android.data.ConfigPreferences
+import io.edgevpn.android.logging.LogStore
+import io.edgevpn.android.vpn.EdgeVPNManager
+import io.edgevpn.android.vpn.ConnectionState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfigurationScreen() {
-    val viewModel: DashboardViewModel = viewModel()
-    val profiles by viewModel.configProfiles.collectAsState()
-    var selectedProfileId by remember { mutableStateOf<Long?>(null) }
-    var expanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val configPrefs = remember { ConfigPreferences(context) }
     
-    // Select first profile by default
-    LaunchedEffect(profiles) {
-        if (selectedProfileId == null && profiles.isNotEmpty()) {
-            selectedProfileId = profiles.first().id
-        }
-    }
-    
-    val selectedProfile = profiles.find { it.id == selectedProfileId }
-    
-    // Editable state for selected profile
-    var editedProfile by remember(selectedProfile) {
-        mutableStateOf(selectedProfile ?: ConfigProfile(
-            id = 0L,
-            name = "",
-            tokenHash = ""
-        ))
-    }
-    
-    LaunchedEffect(selectedProfile) {
-        selectedProfile?.let { editedProfile = it }
-    }
-    
-    var vpnEnabled by remember { mutableStateOf(false) }
-    var vpnAddress by remember { mutableStateOf("10.1.0.1/24") }
-    var portForwardingEnabled by remember { mutableStateOf(true) }
+    var tokenInput by rememberSaveable { mutableStateOf(configPrefs.getNetworkToken()) }
+    var vpnAddress by rememberSaveable { mutableStateOf(configPrefs.getVpnAddress()) }
+    var apiEnabled by remember { mutableStateOf(configPrefs.getApiEnabled()) }
     val scrollState = rememberScrollState()
+
+    val connectionState by EdgeVPNManager.connectionState.collectAsState()
+    
+    // Save token when it changes
+    LaunchedEffect(tokenInput) {
+        configPrefs.saveNetworkToken(tokenInput)
+    }
+    
+    // Save VPN address when it changes
+    LaunchedEffect(vpnAddress) {
+        configPrefs.saveVpnAddress(vpnAddress)
+    }
+    
+    // Save API setting when it changes
+    LaunchedEffect(apiEnabled) {
+        configPrefs.saveApiEnabled(apiEnabled)
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -61,74 +58,6 @@ fun ConfigurationScreen() {
                 .padding(bottom = 80.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
-        // Profile selector with delete button
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ExposedDropdownMenuBox(
-                expanded = expanded,
-                onExpandedChange = { expanded = it },
-                modifier = Modifier.weight(1f)
-            ) {
-                OutlinedTextField(
-                    value = selectedProfile?.name ?: "Select Profile",
-                    onValueChange = {},
-                    readOnly = true,
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                    modifier = Modifier
-                        .menuAnchor()
-                        .fillMaxWidth(),
-                    label = { Text("Network profile") }
-                )
-                ExposedDropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false }
-                ) {
-                    profiles.forEach { profile ->
-                        DropdownMenuItem(
-                            text = { Text(profile.name) },
-                            onClick = {
-                                selectedProfileId = profile.id
-                                expanded = false
-                            }
-                        )
-                    }
-                    Divider()
-                    DropdownMenuItem(
-                        text = {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Filled.Add, contentDescription = null)
-                                Text("New Profile")
-                            }
-                        },
-                        onClick = {
-                            val newProfile = viewModel.createNewConfigProfile()
-                            selectedProfileId = newProfile.id
-                            expanded = false
-                        }
-                    )
-                }
-            }
-            
-            // Delete button
-            IconButton(
-                onClick = {
-                    selectedProfile?.let {
-                        viewModel.deleteConfigProfile(it.id)
-                        selectedProfileId = profiles.firstOrNull { p -> p.id != it.id }?.id
-                    }
-                },
-                enabled = selectedProfile != null
-            ) {
-                Icon(Icons.Filled.Delete, contentDescription = "Delete Profile")
-            }
-        }
 
         // Network Token
         Card(
@@ -144,9 +73,11 @@ fun ConfigurationScreen() {
                 )
                 
                 OutlinedTextField(
-                    value = "eyJvdHAiOnsiZGh0Ijp7ImludGVydmFsIjozNjAsImtleSI6IjNuQmNWMUVFWnhkaFA0dkZmWndTdWk2...",
-                    onValueChange = { },
-                    modifier = Modifier.fillMaxWidth(),
+                    value = tokenInput,
+                    onValueChange = { tokenInput = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("networkTokenInput"),
                     label = { Text(stringResource(R.string.network_token)) },
                     maxLines = 3
                 )
@@ -186,15 +117,26 @@ fun ConfigurationScreen() {
             }
         }
 
-        // Connection Modes
+        // VPN
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.connection_modes),
+                    text = stringResource(R.string.vpn),
                     style = MaterialTheme.typography.titleMedium
+                )
+                
+                OutlinedTextField(
+                    value = vpnAddress,
+                    onValueChange = { vpnAddress = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("vpnAddressInput"),
+                    label = { Text(stringResource(R.string.vpn_address)) },
+                    placeholder = { Text("10.1.0.2") },
+                    singleLine = true
                 )
                 
                 Row(
@@ -202,31 +144,10 @@ fun ConfigurationScreen() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(R.string.enable_vpn))
+                    Text(stringResource(R.string.api))
                     Switch(
-                        checked = vpnEnabled,
-                        onCheckedChange = { vpnEnabled = it }
-                    )
-                }
-                
-                if (vpnEnabled) {
-                    OutlinedTextField(
-                        value = vpnAddress,
-                        onValueChange = { vpnAddress = it },
-                        label = { Text(stringResource(R.string.vpn_address)) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(stringResource(R.string.enable_port_forwarding))
-                    Switch(
-                        checked = portForwardingEnabled,
-                        onCheckedChange = { portForwardingEnabled = it }
+                        checked = apiEnabled,
+                        onCheckedChange = { apiEnabled = it }
                     )
                 }
             }
@@ -249,13 +170,49 @@ fun ConfigurationScreen() {
                 .padding(top = 16.dp)
         ) {
             Button(
-                onClick = { /* Save profile */ },
+                onClick = {
+                    if (connectionState == ConnectionState.CONNECTED) {
+                        EdgeVPNManager.stop()
+                    } else {
+                        LogStore.append("Starting VPN - API toggle is: $apiEnabled")
+                        EdgeVPNManager.start(
+                            token = tokenInput,
+                            dhcp = false,  // DHCP disabled - using configured static IP
+                            api = apiEnabled,
+                            dataDir = "",
+                            tunFd = -1
+                        )
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 16.dp)
+                    .testTag("vpnControlButton"),
+                colors = if (connectionState == ConnectionState.CONNECTED) {
+                    ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+                enabled = (tokenInput.isNotBlank() && connectionState != ConnectionState.CONNECTING) || connectionState == ConnectionState.CONNECTED
             ) {
-                Text(stringResource(R.string.save_profile))
+                Icon(
+                    imageVector = if (connectionState == ConnectionState.CONNECTED) {
+                        Icons.Filled.Stop
+                    } else {
+                        Icons.Filled.PlayArrow
+                    },
+                    contentDescription = null
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = when (connectionState) {
+                        ConnectionState.DISCONNECTED -> stringResource(R.string.save_profile)
+                        ConnectionState.CONNECTING -> "Connecting..."
+                        ConnectionState.CONNECTED -> "Stop VPN"
+                        ConnectionState.ERROR -> "Error"
+                    }
+                )
             }
         }
     }

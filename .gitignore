@@ -19,6 +19,7 @@ local.properties
 *.aar
 *.ap_
 *.aab
+edgevpn-sources.jar
 
 # Files for the ART/Dalvik VM
 *.dex

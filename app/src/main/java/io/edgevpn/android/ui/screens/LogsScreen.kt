@@ -10,9 +10,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
 import io.edgevpn.android.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -22,8 +24,7 @@ fun LogsScreen() {
     var expanded by remember { mutableStateOf(false) }
     val logLevels = listOf("Debug", "Info", "Warn", "Error")
     
-    // Sample logs - in real implementation, this would come from actual log data
-    var logs by remember { mutableStateOf(generateSampleLogs()) }
+    val logs by io.edgevpn.android.logging.LogStore.logs.collectAsState()
     
     val scrollState = rememberScrollState()
 
@@ -79,8 +80,9 @@ fun LogsScreen() {
             // Clear button
             OutlinedIconButton(
                 onClick = { 
-                    logs = ""
-                }
+                    io.edgevpn.android.logging.LogStore.clear()
+                },
+                modifier = Modifier.testTag("clearLogsButton")
             ) {
                 Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear")
             }
@@ -103,26 +105,11 @@ fun LogsScreen() {
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = FontFamily.Monospace
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("logsContent")
                 )
             }
         }
     }
-}
-
-private fun generateSampleLogs(): String {
-    return """
-[2026-01-17 10:23:45] INFO: EdgeVPN service starting...
-[2026-01-17 10:23:45] INFO: Node ID: 12D3KooWRW4RXSMAh7CTRsTjX7iEjU6DEU8QKJZvFjSosv7zCCeZ
-[2026-01-17 10:23:46] INFO: Bootstrapping DHT...
-[2026-01-17 10:23:47] INFO: Connected to peer: 12D3KooWBkxBNJ8rUESRt6UPEmfqSJ8LtPbHqgNGKECHnE8FqLpv
-[2026-01-17 10:23:48] INFO: VPN interface created: edgevpn0
-[2026-01-17 10:23:48] INFO: IP address assigned: 10.1.0.1/24
-[2026-01-17 10:23:50] INFO: Network service registered: ssh
-[2026-01-17 10:23:51] DEBUG: Peer discovery active
-[2026-01-17 10:23:52] INFO: Connected to 3 peers
-[2026-01-17 10:24:00] INFO: Service connection established: remote-db
-[2026-01-17 10:24:15] WARN: High latency detected: 250ms
-[2026-01-17 10:24:20] INFO: Bandwidth: ↓ 125 KB/s ↑ 45 KB/s
-    """.trimIndent()
 }
