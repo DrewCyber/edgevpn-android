@@ -64,8 +64,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 # Configure your VPN token in the app...
 
 # Run tests multiple times without losing configuration
-./run-tests-only.sh io.edgevpn.android.EdgeVPNBasicTest#testInternetConnectivityWithVPN
-./run-tests-only.sh io.edgevpn.android.EdgeVPNBasicTest#testVPNWithFreshLogs
+./run-tests-only.sh io.github.drewcyber.edgevpn.EdgeVPNBasicTest#testInternetConnectivityWithVPN
+./run-tests-only.sh io.github.drewcyber.edgevpn.EdgeVPNBasicTest#testVPNWithFreshLogs
 ./run-tests-only.sh  # Run all tests
 
 # Your app with token is STILL installed! ✅
@@ -91,6 +91,6 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
 # Run specific test
 adb shell am instrument -w \
-  -e class io.edgevpn.android.EdgeVPNBasicTest#testInternetConnectivityWithVPN \
-  io.edgevpn.android.debug.test/androidx.test.runner.AndroidJUnitRunner
+  -e class io.github.drewcyber.edgevpn.EdgeVPNBasicTest#testInternetConnectivityWithVPN \
+  io.github.drewcyber.edgevpn.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```

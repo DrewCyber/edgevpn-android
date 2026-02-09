@@ -6,4 +6,4 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Keep all classes in the app
--keep class io.edgevpn.android.** { *; }
+-keep class io.github.drewcyber.edgevpn.** { *; }

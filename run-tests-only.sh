@@ -27,7 +27,7 @@ echo "Step 3: Running tests..."
 echo ""
 adb shell am instrument -w \
     -e class "$TEST_CLASS" \
-    io.edgevpn.android.debug.test/androidx.test.runner.AndroidJUnitRunner
+    io.github.drewcyber.edgevpn.debug.test/androidx.test.runner.AndroidJUnitRunner
 
 echo ""
 echo "=== Test Complete ==="

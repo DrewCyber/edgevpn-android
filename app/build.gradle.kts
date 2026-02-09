@@ -8,11 +8,11 @@ plugins {
 }
 
 android {
-    namespace = "io.edgevpn.android"
+    namespace = "io.github.drewcyber.edgevpn"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "io.edgevpn.android"
+        applicationId = "io.github.drewcyber.edgevpn"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
