@@ -146,7 +146,8 @@ class EdgeVPNService : VpnService() {
                         // Call EdgeVPN mobile binding to start the VPN
                         // DHCP is disabled - we use configured static IP address
                         val dataDirPath = if (dataDir.isNotBlank()) dataDir else filesDir.absolutePath
-                        Mobile.start(token, false, api, fd.toLong(), dataDirPath)
+                        val addressCIDR = "$vpnAddress/24"
+                        Mobile.start(token, false, api, fd.toLong(), dataDirPath, addressCIDR)
                         
                         LogStore.append("EdgeVPN started, waiting for stop...")
                         
